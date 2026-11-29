@@ -1665,7 +1665,7 @@ function practiceMenu() {
 // はじめての人：長い「遊び方」の窓を出さず、点数に入らない練習の1問を遊びながら、吹き出しで一言ずつ教える（game-core の Core.coach）。
 // 「見た」は始めたその場で残す（途中でやめても、次からはふつうに始まる。くわしい遊び方はいつでもいちばん下の「遊び方」から）
 const FIRST_STEPS = [
-  { sel: "#app h1", button: "やってみる", text: "はじめての方へ：まずは点数に入らない練習の1問です。くわしい遊び方は、いちばん下の「遊び方」にあります。" },
+  { sel: "#app [data-a11y-say]", button: "やってみる", text: "はじめての方へ：まずは点数に入らない練習の1問です。くわしい遊び方は、いちばん下の「遊び方」にあります。" },
   { sel: "#next", wait: ".verdict", text: "できました。わけを読んだら、ここを押して進みます。" },
 ];
 function firstPlay() {
@@ -1681,7 +1681,7 @@ function firstPlay() {
   if (keep !== "null" && !(load().runs || {}).p) save((s) => { s.runs.p = JSON.parse(keep); });
   play();
   const seen = (q) => { const e = document.querySelector(q); return !!e && e.getBoundingClientRect().height > 0; };
-  FIRST_STEPS[0].sel = ["#app h1","#app header","#app"].find(seen) || "#app";
+  FIRST_STEPS[0].sel = ["#app [data-a11y-say]","#app h1","#app header","#app"].find(seen) || "#app";
   // 案内を閉じた（Esc も）ら、1問の練習の途中経過を残さずにホームのいちばん上へ（ふだんの練習の「続きから」を出さない）
   Core.coach.start(FIRST_STEPS, { home, onEnd: (done) => { if (done === false) { save((s) => { const r = s.runs && s.runs.p; if (r && !(r.res || []).length) delete s.runs.p; }); home(); scrollTo(0, 0); } } });
 }

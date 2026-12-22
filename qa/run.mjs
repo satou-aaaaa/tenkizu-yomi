@@ -479,6 +479,28 @@ try {
     check("知らせ（.toast）は押しても下のボタンに届く（pointer-events:none）", r[0] === "none" && r[1], r.join(","));
     await q.close();
   }
+  // 高・低・台の字と気圧の数字は、天気図の枠の中に全部収まる（2026-12-22 おもしろさの見直し：中心が縁に近いと「低 1005」の字が半分切れていた）
+  {
+    const pm = await newPage();
+    const r = await pm.evaluate(() => {
+      const g = window.__tk, G = g.G, out = { n: 0, cut: [], edge: 0 };
+      for (let s = 0; s < 400; s++) for (const t of ["season", "strong", "wind", "weather", "typhoon"]) {
+        const q = G.makeQ(G.seedOf("qa:lbl:" + t + s), t, false); if (!q) continue;
+        const box = document.createElement("div"); box.style.cssText = "position:absolute;left:0;top:0;width:400px"; box.innerHTML = g.mapHtml(q); document.body.appendChild(box);
+        const svg = box.querySelector("svg"), [vx, vy, vw, vh] = svg.getAttribute("viewBox").split(" ").map(Number);
+        for (const tx of svg.querySelectorAll("text")) {
+          const tt = tx.textContent.trim(); if (!/^(高|低|台)$/.test(tt) && !/^\d{3,4}$/.test(tt)) continue;
+          const x = +tx.getAttribute("x"), y = +tx.getAttribute("y"), fs = +tx.getAttribute("font-size"), anchor = tx.getAttribute("text-anchor"); if (anchor !== "middle") continue; // 都市名の字は対象外（中心の印と気圧の数字だけ）
+          const hw = (tt.length * fs * (/^\d/.test(tt) ? 0.55 : 1)) / 2, hh = fs / 2; out.n++;
+          if (x - hw < vx || x + hw > vx + vw || y - hh < vy || y + hh > vy + vh) out.cut.push(`${t}${s}:${tt}`);
+        }
+        box.remove();
+      }
+      return out;
+    });
+    check("天気図の高・低・台の字と気圧の数字が、枠から欠けない（5種類×400問）", r.n > 1000 && r.cut.length === 0, `${r.n}字 欠け${r.cut.length} ${r.cut.slice(0, 4).join(",")}`);
+    await pm.context().close();
+  }
 } catch (e) {
   check("QA の操作が最後まで完了する", false, e.message.split("\n")[0]);
 } finally {

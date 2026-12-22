@@ -1595,7 +1595,9 @@ function trackSvg(m) {
 function mapHtml(q) {
   const m = q.map;
   if (!LAND) LAND = M.P.map((p) => `<path d="${p[1]}"/>`).join("");
-  const centers = m.centers.filter((c) => c.x > X0 && c.x < X0 + VW && c.y > Y0 && c.y < Y0 + VH).map((c) => `<text x="${c.x}" y="${c.y}" font-size="46" class="c${c.k === "T" ? "L" : c.k}" fill="${c.k === "H" ? "#2f6fd0" : "#d2492f"}" font-weight="800" text-anchor="middle" dominant-baseline="middle">${CK[c.k]}</text><text x="${c.x}" y="${c.y + 38}" font-size="24" fill="#26323a" text-anchor="middle">${c.p}</text>`).join("");
+  // 中心が図の縁に近いと「低」の字や気圧の数字が欠けるので、字が図の中に収まる位置にずらす（2026-12-22 おもしろさの見直し：「低 1005」の数字が半分切れて読めなかった）。中心の位置そのものは等圧線の計算で使うので変えない
+  const keep = (c) => ({ x: Math.max(X0 + 32, Math.min(X0 + VW - 32, c.x)), y: Math.max(Y0 + 28, Math.min(Y0 + VH - 68, c.y)) });
+  const centers = m.centers.filter((c) => c.x > X0 && c.x < X0 + VW && c.y > Y0 && c.y < Y0 + VH).map((c0) => { const c = Object.assign({}, c0, keep(c0)); return `<text x="${c.x}" y="${c.y}" font-size="46" class="c${c.k === "T" ? "L" : c.k}" fill="${c.k === "H" ? "#2f6fd0" : "#d2492f"}" font-weight="800" text-anchor="middle" dominant-baseline="middle">${CK[c.k]}</text><text x="${c.x}" y="${c.y + 38}" font-size="24" fill="#26323a" text-anchor="middle">${c.p}</text>`; }).join("");
   const edge = m.centers.filter((c) => !(c.x > X0 && c.x < X0 + VW && c.y > Y0 && c.y < Y0 + VH)).map((c) => { const x = Math.max(X0 + 30, Math.min(X0 + VW - 30, c.x)), y = Math.max(Y0 + 30, Math.min(Y0 + VH - 30, c.y)); return `<text x="${x}" y="${y}" font-size="42" class="c${c.k === "T" ? "L" : c.k}" fill="${c.k === "H" ? "#2f6fd0" : "#d2492f"}" font-weight="800" text-anchor="middle" dominant-baseline="middle">${CK[c.k]}</text>`; }).join("");
   const pts = (q.pts || []).map((n, i) => { const c = G.city(n); return `<circle cx="${c[1]}" cy="${c[2]}" r="11" fill="#ffd36b" stroke="#26323a" stroke-width="3"/><text x="${c[1] + 14}" y="${c[2] - 12}" font-size="32" font-weight="800" fill="#26323a" paint-order="stroke" stroke="#fff" stroke-width="5">${n}</text>`; }).join("");
   return `<svg viewBox="${X0} ${Y0} ${VW} ${VH}" role="img" aria-label="${mapLabel(q)}"><rect x="${X0}" y="${Y0}" width="${VW}" height="${VH}" fill="#dce9f3"/><g fill="#eadfbf" stroke="#eadfbf" stroke-width="1.5">${LAND}</g>${isobars(m)}${m.fronts.map(frontSvg).join("")}${trackSvg(m)}${centers}${edge}${pts}<text x="${X0 + VW - 14}" y="${Y0 + 30}" font-size="26" text-anchor="end" fill="#5b6f80">↑北</text></svg>`;
@@ -1931,7 +1933,7 @@ function cal(ym) {
   bindFooter(); window.scrollTo(0, 0);
 }
 
-window.__tk = { mode: () => MODE, save, endlessList, moreList, ERAMP, G, dailyList, hardList, qOf, todayKey, dayNo, shareText, streak, load, lateDays, ACH, achGot, dueMiss, missOf, qKey, MISSMAX, nextAch, tally, cal, windLayer, runKey, cur: () => cur, answer: (c) => answer(c), play: (m) => { if (m) MODE = m; play(); } };
+window.__tk = { mapHtml, mode: () => MODE, save, endlessList, moreList, ERAMP, G, dailyList, hardList, qOf, todayKey, dayNo, shareText, streak, load, lateDays, ACH, achGot, dueMiss, missOf, qKey, MISSMAX, nextAch, tally, cal, windLayer, runKey, cur: () => cur, answer: (c) => answer(c), play: (m) => { if (m) MODE = m; play(); } };
 home();
 if ("serviceWorker" in navigator && location.protocol === "https:" && /github\.io$/.test(location.hostname)) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>

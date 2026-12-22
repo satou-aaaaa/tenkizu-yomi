@@ -41,10 +41,15 @@ const G = T;
     if (t === "weather") { if (G.weather(q.map, q.pts[0]) !== q.ans) bad.push(`${d}:${t} 天気`); if (q.map.season === "冬" && (q.ans === "雪") !== G.SEA_J.includes(q.pts[0])) bad.push(`${d}:${t} 冬`); }
     if (q.pts.some((p) => !G.city(p))) bad.push(`${d}:${t} 地点`);
     cnt[t + q.ans] = (cnt[t + q.ans] || 0) + 1;
+    if (t === "weather") { const k = "wx" + q.map.season + q.ans; cnt[k] = (cnt[k] || 0) + 1; }
   }
   check("どの問題も答えが選択肢にあり、答えを天気図から計算し直すと同じ（5種類×1500問）", bad.length === 0, bad.slice(0, 3).join(","));
   check("同じ種からは同じ問題ができる（だれでも同じ問題）", same.length === 0, same.slice(0, 3).join(","));
   check("答えがかたよらない（季節4つ・天気の晴れと雨がどれも15%以上）", ["season冬", "season夏", "season梅雨", "season春・秋"].every((k) => cnt[k] > 225) && cnt["weather晴れ"] > 225 && cnt["weather雨"] > 225, JSON.stringify(cnt));
+  { // 天気の問題は、季節（天気図の形）だけで答えが決まらない：梅雨は20%・春秋は15%以上、雨と晴れの両方（2026-12-22 季節だけで90%当たる偏りを直した）
+    const share = (se) => { const r = cnt["wx" + se + "雨"] || 0, f = cnt["wx" + se + "晴れ"] || 0; return Math.min(r, f) / Math.max(1, r + f); };
+    check("天気の問題は、季節だけでは答えが決まらない（梅雨は20%・春・秋は15%以上、雨と晴れの両方）", share("梅雨") >= 0.2 && share("春・秋") >= 0.15 && !cnt["wx夏晴れ"], JSON.stringify({ 梅雨: share("梅雨"), 春秋: share("春・秋"), 夏: cnt["wx夏晴れ"] }));
+  }
   check("4択の風向きは、正しい向きのとなりの方角を選択肢に入れない（45度ちがいで迷わせない）", !bad.some((x) => x.includes("となり")));
 }
 // 2c. 前線が通りすぎたあとの気温（練習・とことんだけ。気象庁「予報用語（前線）」）

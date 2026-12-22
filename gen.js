@@ -68,10 +68,11 @@
   function weather(m, n) {
     const [, x, y] = city(n), near = (k, r) => m.centers.some((c) => c.k === k && Math.hypot(c.x - x, c.y - y) < r);
     if (m.season === "冬") return SEA_J.includes(n) ? "雪" : SEA_P.includes(n) ? "晴れ" : null;
-    if (m.season === "梅雨") { const d = frontDist(m, x, y); return d < 40 ? "雨" : null; }
-    if (m.season === "夏") return pressure(m, x, y) > 1016 && y > 300 ? "晴れ" : null;
+    // どの季節も「雨」と「晴れ」の両方が出るようにする（季節だけで答えが決まらないように）。雨＝低気圧・前線の近く、晴れ＝高気圧の中で前線・低気圧から遠い所
+    if (m.season === "梅雨") { const d = frontDist(m, x, y); return d < 40 ? "雨" : d > 150 && pressure(m, x, y) > 1016 ? "晴れ" : null; }
+    if (m.season === "夏") return pressure(m, x, y) > 1016 && y > 300 ? "晴れ" : null; // 夏は晴れだけ言える。天気の問題には出さない（季節だけで答えが決まるため）
     const L = m.centers.find((c) => c.k === "L"), dL = Math.hypot(L.x - x, L.y - y), dF = frontDist(m, x, y);
-    if (dL < 60 || frontDist(m, x, y, "cold") < 22) return "雨";
+    if (dL < 130 || frontDist(m, x, y, "cold") < 55 || frontDist(m, x, y, "warm") < 65) return "雨";
     if (near("H", 90) && dL > 200 && dF > 140) return "晴れ";
     return null;
   }
@@ -84,7 +85,7 @@
     if (t === "front") return makeFQ(seed);
     const R = rng(seed);
     for (let tries = 0; tries < 400; tries++) {
-      const season = t === "season" ? pick(R, SEASON) : t === "weather" ? pick(R, ["冬", "梅雨", "梅雨", "春・秋", "春・秋", "夏"]) : pick(R, ["冬", "春・秋", "春・秋", "夏"]);
+      const season = t === "season" ? pick(R, SEASON) : t === "weather" ? pick(R, ["冬", "梅雨", "梅雨", "春・秋", "春・秋"]) : pick(R, ["冬", "春・秋", "春・秋", "夏"]);
       const m = makeMap(R, season);
       if (t === "season") return { t, map: m, ask: "この天気図は、どの季節によく見られる？", choices: SEASON.slice(), ans: season, why: { 冬: "西に高気圧・東に低気圧の「西高東低」。等圧線が南北にこんで、北西の冷たい風が強い冬の形です。", 夏: "南東の太平洋高気圧が日本をおおう「南高北低」。蒸し暑い晴れが続く夏の形です。", 梅雨: "北と南の高気圧のあいだに前線が東西に長くとどまる（停滞前線）。雨が続く梅雨の形です。", "春・秋": "高気圧と、前線をのばした低気圧が西から東へ交互に通る形。天気が数日おきに変わる春や秋に多い形です。" }[season], pts: [] };
       if (t === "strong") {

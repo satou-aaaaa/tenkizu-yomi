@@ -131,6 +131,10 @@ check("画面にお笑いの言葉を入れない（本物っぽく）", !/お�
   check("並べ替えの比較の中で乱数を引いていない（同じ日に人によって問題が変わらない）", bad.length === 0, bad.join(" | ")); }
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+// 0時をまたぐ実行でも、検査の「今日」とページの「今日」がずれないよう、どの context も始めに決めた今日の昼で時計を止める（shared-workflows incidents/2026-12-01-qa-midnight-crossing.md）
+const PIN_DAY = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+const unpinnedBrowser = Object.create(browser);
+{ const nc = browser.newContext.bind(browser); unpinnedBrowser.newContext = nc; browser.newContext = async (o) => { const c = await nc(o); await c.clock.setFixedTime(new Date(PIN_DAY + "T03:00:00Z")); return c; }; }
 const isNoise = (t) => /fonts\.(googleapis|gstatic)\.com|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED|net::ERR_/.test(t);
 const errors = [];
 async function newPage(w = 390, h = 844) {
@@ -627,7 +631,7 @@ try {
     await pe.close();
   } catch (e) { check("読み方の手引き", false, e.message.split("\n")[0]); }
   try { // 引き継ぎコード（別の端末へ記録を移す。shared-workflows template/qa/transfer-check.mjs）
-    await checkTransfer({ browser, url, game: "tenkizu-yomi", sample: { "tenkizu-v1": JSON.stringify({ v: 1, tut: true }) }, check, open: async (p) => { await firstClose(p).catch(() => {}); } });
+    await checkTransfer({ browser: unpinnedBrowser, url, game: "tenkizu-yomi", sample: { "tenkizu-v1": JSON.stringify({ v: 1, tut: true }) }, check, open: async (p) => { await firstClose(p).catch(() => {}); } });
   } catch (e) { check("引き継ぎコード", false, e.message.split("\n")[0]); }
   try { // 動きを減らす設定では振動しない（WCAG 2.3.3・game-dev.md A8）
     const cc = await browser.newContext(); await cc.addInitScript(() => { localStorage.setItem("a11y-v1", JSON.stringify({ calm: true })); window.__vib = 0; Object.defineProperty(navigator, "vibrate", { value: () => { window.__vib++; return true; }, configurable: true }); });
